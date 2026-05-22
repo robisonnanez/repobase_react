@@ -3,30 +3,27 @@
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
-use Spatie\LaravelPasskeys\Support\Config;
 
 return new class extends Migration
 {
-    public function up()
+    public function up(): void
     {
-        $authenticatableClass = Config::getAuthenticatableModel();
-
-        $authenticatableTableName = (new $authenticatableClass)->getTable();
-
-        Schema::create('passkeys', function (Blueprint $table) use ($authenticatableTableName,$authenticatableClass) {
+        Schema::create('passkeys', function (Blueprint $table): void {
             $table->id();
-
-            $table
-                ->foreignIdFor($authenticatableClass, 'authenticatable_id')
-                ->constrained(table: $authenticatableTableName, indexName: 'passkeys_authenticatable_fk')
-                ->cascadeOnDelete();
-
-            $table->text('name');
-            $table->text('credential_id');
-            $table->json('data');
-
-            $table->timestamp('last_used_at')->nullable();
+            $table->foreignId('authenticatable_id');
+            $table->string('authenticatable_type');
+            $table->string('credential_id')->unique();
+            $table->text('credential_public_key');
+            $table->unsignedBigInteger('counter')->default(0);
+            $table->string('name')->nullable();
             $table->timestamps();
+
+            $table->index(['authenticatable_id', 'authenticatable_type'], 'passkeys_authenticatable_index');
         });
+    }
+
+    public function down(): void
+    {
+        Schema::dropIfExists('passkeys');
     }
 };
